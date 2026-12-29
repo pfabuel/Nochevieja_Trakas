@@ -26,7 +26,7 @@ const acciones = {
 };
 
 function pantalla() {
-  if (S.error) return Acc.mensaje("No hemos podido entrar", mensajeError(S.error));
+  if (S.error) return Acc.mensaje("No hemos podido entrar", /permission/i.test(S.error.code + S.error.message) ? "La base de datos no permite el acceso. Recarga la página y, si sigue igual, avisa al organizador." : mensajeError(S.error));
   if (S.user === undefined) return Acc.cargando();
   if (!S.code) return Acc.portada();
   if (!S.user || S.meta === undefined || S.soyMiembro === undefined) return Acc.cargando();
