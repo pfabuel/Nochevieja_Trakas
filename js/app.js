@@ -5,17 +5,18 @@ import * as Acc from "./acceso.js";
 import * as Men from "./menus.js";
 import { cabecera, late, confeti } from "./reloj.js";
 import * as Com from "./compra.js";
+import * as IA from "./ia.js";
 import * as Gas from "./gastos.js";
 const { S } = D;
 export const V = { vista: "menus", comida: null };
 const PESTANAS = [["menus", "Menús"], ["compra", "Compra"], ["gastos", "Gastos"], ["horario", "Horario"], ["juegos", "Juegos"]];
 const hero = () => { const p = L.proxima(S.P, D.ahora()); return cabecera("", p ? html`Próxima: <b>${L.COMIDAS[p].n}</b>, ${L.COMIDAS[p].dia} a las ${S.P.meals[p].time}` : "Hasta la próxima Nochevieja"); };
-const vistas = { menus: () => { const m = V.comida; return html`${hero()}${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m)}`; }, ajustes: () => Acc.ajustes(), compra: Com.vista, gastos: Gas.vista, horario: () => pronto("Horario"), juegos: () => pronto("Juegos") };
+const vistas = { menus: () => { const m = V.comida; return html`${hero()}${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m, IA.bloque(m))}`; }, ajustes: () => Acc.ajustes(IA.ajustes()), compra: Com.vista, gastos: Gas.vista, horario: () => pronto("Horario"), juegos: () => pronto("Juegos") };
 function pronto(t) { return html`<h1 class="vista-t">${t}</h1><p>En preparación.</p>`; }
 Men.extrasMas.push(Com.extraPlato);
-const cambios = { ...Acc.cambios, ...Com.cambios, ...Gas.cambios };
+const cambios = { ...Acc.cambios, ...Com.cambios, ...Gas.cambios, ...IA.cambios };
 const acciones = {
-  ...Acc.acciones, ...Men.acciones, ...Com.acciones, ...Gas.acciones, cierra,
+  ...Acc.acciones, ...Men.acciones, ...Com.acciones, ...Gas.acciones, ...IA.acciones, cierra,
   ir: ({ v }) => { V.vista = v; pinta(); scrollTo(0, 0); },
   "ir-comida": ({ m }) => { V.vista = V.vista === "ajustes" ? "menus" : V.vista; V.comida = m; pinta(); scrollTo(0, 0); },
 };
@@ -54,7 +55,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => { const i = e.target.closest("[data-c]"); if (i) { cambios[i.dataset.c]?.(i); ultimo = ""; pinta(); } });
 document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-f]"); if (f) { e.preventDefault(); Acc.formularios[f.dataset.f]?.(f); } });
-preparaHoja();
+preparaHoja(); IA.alPintar(() => pinta());
 
 function ruta() {
   const c = location.hash.match(/^#f=([A-Za-z0-9]{24,40})$/)?.[1] || null;
