@@ -175,7 +175,8 @@
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
             },
             "qty": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000",
+              ".write": "(auth != null) && (root.child('parties').child($code).child('members').child(auth.uid).exists()) && (data.isNumber()) && (newData.isNumber()) && (newData.val() > data.val()) && (data.parent().child('bought').val() !== true)"
             },
             "unit": {
               ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20"

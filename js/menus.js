@@ -116,7 +116,7 @@ export const acciones = {
   },
   sobras({ id }) { const d = S.P.dishes[id]; hoja("Sobras de una comida anterior", html`<div class="lista">${L.activas(S.P).filter((m) => m < d.meal).map((m) => html`<button class="b sec" data-a="pon-sobras" data-id="${id}" data-m="${m}">${L.COMIDAS[m].n}</button>`)}${d.leftover ? html`<button class="b sec" data-a="pon-sobras" data-id="${id}" data-m="">No aprovecha sobras</button>` : ""}</div>`); },
   "pon-sobras": ({ id, m }) => { cierra(); return haz(D.cambia({ [`dishes/${id}/leftover`]: m || null }), "Guardado"); },
-  borrar({ id }) { confirma("¿Borrar este plato?", `“${S.P.dishes[id].name}” desaparecerá del menú con sus votos.`, "Borrar", () => haz(D.cambia({ [`dishes/${id}`]: null, [`votes/${id}`]: null, [`timing/${id}`]: null }), "Plato borrado")); },
-  "cerrar-menu": ({ m }) => haz(D.cambia({ [`meals/${m}/closed`]: !S.P.meals[m].closed }), S.P.meals[m].closed ? "Menú abierto" : "Menú cerrado"),
+  borrar({ id }) { confirma("¿Borrar este plato?", `“${S.P.dishes[id].name}” desaparecerá del menú con sus votos.`, "Borrar", () => haz(D.cambia({ [`dishes/${id}`]: null, [`votes/${id}`]: null, [`timing/${id}`]: null, [`shopAdded/${id}`]: null }), "Plato borrado")); },
+  "cerrar-menu": ({ m }) => { const c = !S.P.meals[m].closed; return haz(D.cambia({ [`meals/${m}/closed`]: c }), c ? "Menú cerrado" : "Menú abierto"); },
   voy: ({ m }) => { const v = !S.P.members[D.yo()]?.attending?.[m]; return haz(D.cambia({ [`members/${D.yo()}/attending/${m}`]: v || null }), v ? "Apuntado" : "Ya no cuentas para esta comida"); },
 };

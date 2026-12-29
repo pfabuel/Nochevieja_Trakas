@@ -75,8 +75,9 @@ test("menú cerrado", async () => {
 test("compra", async () => {
   await si("ana", "PUT", P + "/shopping/s1", { name: "Harina", qty: 200, unit: "g", meal: "m2", by: "ana", createdAt: 1 });
   await no("blas", "PATCH", P + "/shopping/s1", { name: "x" }); await no("blas", "PUT", P + "/shopping/s1", null); await no("blas", "PUT", P + "/shopping/s1/bought", true);
+  await si("blas", "PUT", P + "/shopping/s1/qty", 300); await no("blas", "PUT", P + "/shopping/s1/qty", 100); await no("blas", "PUT", P + "/shopping/s1/qty", null); await no("fuera", "PUT", P + "/shopping/s1/qty", 900);
   await si("blas", "PATCH", P + "/shopping/s1", { buyer: "blas", bought: true });
-  await si("ana", "GET", P + "/shopping/s1");
+  await no("blas", "PUT", P + "/shopping/s1/qty", 999);
   await no("ana", "PUT", P + "/shopping/s1/buyer", "nadie"); await no("ana", "PUT", P + "/shopping/s1/due", "2027-02-02");
   await si("ana", "PUT", P + "/shopAdded/d1", "ana"); await no("blas", "PUT", P + "/shopAdded/d1", "blas");
 });

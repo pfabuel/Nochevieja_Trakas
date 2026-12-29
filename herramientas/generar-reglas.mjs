@@ -100,7 +100,10 @@ export function reglas({ org = ORG, revelar = REVELAR } = {}) {
       shopping: { $id: {
         ".write": suyo("by", "true", "true"),
         ".validate": "newData.hasChildren(['name','meal','by','createdAt'])",
-        name: texto(1, 80), qty: num(0, 1e6), unit: texto(0, 20), meal: re(COMIDAG), by: autor,
+        name: texto(1, 80),
+        // Cualquiera puede sumar cantidad a un producto pendiente (al añadir ingredientes), nunca restar.
+        qty: { ...num(0, 1e6), ".write": y(A, M, "data.isNumber()", "newData.isNumber()", "newData.val() > data.val()", "data.parent().child('bought').val() !== true") },
+        unit: texto(0, 20), meal: re(COMIDAG), by: autor,
         createdAt: num(0, 9e12), due: re("^(2026-12-(29|30|31)|2027-01-01)$"),
         buyer: { ...miembroOIgual, ".write": y(A, M, "data.parent().child('name').exists()", o(y(`!${D}`, "newData.val() === auth.uid"), y("data.val() === auth.uid", `!${N}`))) },
         bought: { ...bool, ".write": y(A, M, "data.parent().child('name').exists()", "newData.parent().child('buyer').val() === auth.uid") },

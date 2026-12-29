@@ -3,12 +3,16 @@ import * as L from "./logica.js";
 import { html, icono, $, $$, preparaHoja, aviso, mensajeError, cierra } from "./ui.js";
 import * as Acc from "./acceso.js";
 import * as Men from "./menus.js";
+import * as Com from "./compra.js";
+import * as Gas from "./gastos.js";
 const { S } = D;
 export const V = { vista: "menus", comida: null };
-const PESTANAS = [["menus", "Menús"]];
-const vistas = { menus: () => { const m = V.comida; return html`${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m)}`; }, ajustes: () => Acc.ajustes() };
+const PESTANAS = [["menus", "Menús"], ["compra", "Compra"], ["gastos", "Gastos"]];
+const vistas = { menus: () => { const m = V.comida; return html`${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m)}`; }, ajustes: () => Acc.ajustes(), compra: Com.vista, gastos: Gas.vista };
+Men.extrasMas.push(Com.extraPlato);
+const cambios = { ...Acc.cambios, ...Com.cambios, ...Gas.cambios };
 const acciones = {
-  ...Acc.acciones, ...Men.acciones, cierra,
+  ...Acc.acciones, ...Men.acciones, ...Com.acciones, ...Gas.acciones, cierra,
   ir: ({ v }) => { V.vista = v; pinta(); scrollTo(0, 0); },
   "ir-comida": ({ m }) => { V.vista = V.vista === "ajustes" ? "menus" : V.vista; V.comida = m; pinta(); scrollTo(0, 0); },
 };
@@ -45,7 +49,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
   const f = acciones[b.dataset.a]; if (f) { e.preventDefault(); f(b.dataset, b); }
 });
-document.addEventListener("change", (e) => { const i = e.target.closest("[data-c]"); if (i) Acc.cambios[i.dataset.c]?.(i); });
+document.addEventListener("change", (e) => { const i = e.target.closest("[data-c]"); if (i) { cambios[i.dataset.c]?.(i); ultimo = ""; pinta(); } });
 document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-f]"); if (f) { e.preventDefault(); Acc.formularios[f.dataset.f]?.(f); } });
 preparaHoja();
 
