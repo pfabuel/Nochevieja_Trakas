@@ -1,0 +1,61 @@
+import * as D from "./datos.js";
+import * as L from "./logica.js";
+import { html, icono, $, $$, preparaHoja, aviso, mensajeError, cierra } from "./ui.js";
+import * as Acc from "./acceso.js";
+import * as Men from "./menus.js";
+const { S } = D;
+export const V = { vista: "menus", comida: null };
+const PESTANAS = [["menus", "Menús"]];
+const vistas = { menus: () => { const m = V.comida; return html`${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m)}`; }, ajustes: () => Acc.ajustes() };
+const acciones = {
+  ...Acc.acciones, ...Men.acciones, cierra,
+  ir: ({ v }) => { V.vista = v; pinta(); scrollTo(0, 0); },
+  "ir-comida": ({ m }) => { V.vista = V.vista === "ajustes" ? "menus" : V.vista; V.comida = m; pinta(); scrollTo(0, 0); },
+};
+
+function pantalla() {
+  if (S.error) return Acc.mensaje("No hemos podido entrar", mensajeError(S.error));
+  if (S.user === undefined) return Acc.cargando();
+  if (!S.code) return Acc.portada();
+  if (!S.user || S.meta === undefined || S.soyMiembro === undefined) return Acc.cargando();
+  if (S.meta === null) return Acc.mensaje("Esta fiesta no existe", "Comprueba que el enlace está completo o pide que te lo manden otra vez.");
+  if (S.expulsado) return Acc.mensaje("Ya no estás en esta fiesta", "Si crees que es un error, habla con el organizador.");
+  if (!S.soyMiembro) return Acc.apuntarse();
+  if (!S.P?.members) return Acc.cargando();
+  if (!V.comida || (V.comida !== "todas" && S.P.meals[V.comida]?.active === false)) V.comida = L.proxima(S.P, D.ahora()) || "todas";
+  return html`<header class="barra"><button class="marca plano" data-a="ir" data-v="menus">${S.P.meta.title}</button><div class="fila junto"><button class="redondo" data-a="perfil" aria-label="Tu perfil">${icono("yo")}</button><button class="redondo" data-a="ir" data-v="ajustes" aria-label="Ajustes" ${V.vista === "ajustes" ? html`aria-current="page"` : ""}>${icono("ajustes")}</button></div></header>
+  ${S.conectado ? "" : html`<p class="sinred" role="status">Sin conexión. Lo que cambies se enviará al volver.</p>`}
+  <main id="vista" class="v-${V.vista}">${vistas[V.vista]()}</main>
+  <nav class="abajo" aria-label="Secciones">${PESTANAS.map(([v, t]) => html`<button data-a="ir" data-v="${v}" ${V.vista === v ? html`aria-current="page"` : ""}>${icono(v)}<span>${t}</span></button>`)}</nav>`;
+}
+const plegado = {};
+let ultimo = "";
+export function pinta() {
+  const app = $("#app"), t = String(pantalla()); if (t === ultimo) return; ultimo = t;
+  const foco = document.activeElement?.id, sel = document.activeElement?.selectionStart;
+  // Formularios de la página (no de la hoja): se conserva lo que se esté escribiendo.
+  const escrito = $$("#app form[data-f]").map((f) => [f.dataset.f, [...f.elements].map((e) => [e.name, e.type === "checkbox" ? e.checked : e.value])]);
+  app.innerHTML = t;
+  for (const [n, v] of escrito) { const f = $(`#app form[data-f="${n}"]`); if (f && f.elements.length === v.length) v.forEach(([, x], i) => { const e = f.elements[i]; if (e.type === "checkbox") e.checked = x; else if (e.name) e.value = x; }); }
+  for (const d of $$("#app details[data-k]")) if (d.dataset.k in plegado) d.open = plegado[d.dataset.k];
+  if (foco) { const e = document.getElementById(foco); if (e && app.contains(e)) { e.focus({ preventScroll: true }); try { if (sel != null) e.setSelectionRange(sel, sel); } catch {} } }
+}
+document.addEventListener("click", (e) => {
+  const s = e.target.closest("details[data-k] > summary"); if (s) setTimeout(() => (plegado[s.parentElement.dataset.k] = s.parentElement.open));
+  const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+  const f = acciones[b.dataset.a]; if (f) { e.preventDefault(); f(b.dataset, b); }
+});
+document.addEventListener("change", (e) => { const i = e.target.closest("[data-c]"); if (i) Acc.cambios[i.dataset.c]?.(i); });
+document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-f]"); if (f) { e.preventDefault(); Acc.formularios[f.dataset.f]?.(f); } });
+preparaHoja();
+
+function ruta() {
+  const c = location.hash.match(/^#f=([A-Za-z0-9]{24,40})$/)?.[1] || null;
+  if (!c && !location.hash) { let g; try { g = localStorage.getItem("fiesta"); } catch {} if (g && !ruta.ya) { ruta.ya = 1; location.replace(`#f=${g}`); return; } }
+  ruta.ya = 1; cierra(); V.comida = null; V.vista = "menus";
+  if (location.hash && !c) aviso("El enlace no está completo.", "mal");
+  D.abreFiesta(c); pinta();
+}
+D.alCambiar(() => { if (S.soyMiembro && S.code) { try { localStorage.setItem("fiesta", S.code); } catch {} } pinta(); });
+addEventListener("hashchange", ruta); ruta();
+setInterval(pinta, 30000);
