@@ -16,7 +16,7 @@ export function selector(actual, conTodas = true) {
 }
 export function general() {
   const P = S.P, pr = L.proxima(P, D.ahora());
-  return html`<h1 class="vista-t">Los menús</h1>${L.activas(P).map((m) => { const c = L.comidaDe(P, m), r = L.resumen(P, m);
+  return html`<h1 class="vista-t">Los menús</h1><p class="fila"><button class="b oro sec" data-a="carta" data-m="todas">Carta de todas las comidas</button></p>${L.activas(P).map((m) => { const c = L.comidaDe(P, m), r = L.resumen(P, m);
     return html`<article class="papel tarjeta c-${m} ${m === "m4" ? "gala" : ""}"><header><p class="sobre">${m === pr ? "Próxima comida · " : ""}${c.dia}, ${P.meals[m].time}</p><h2><button class="plano" data-a="ir-comida" data-m="${m}">${c.n}</button></h2><p>${P.meals[m].place || "Lugar por decidir"}${P.meals[m].closed ? " · Menú cerrado" : ""}</p></header>
     <p><b>${r.n === 1 ? "1 asistente" : `${r.n} asistentes`}</b>${r.n ? `: ${r.gente.map((x) => x.name).join(", ")}` : ""}</p>
     <p><b>${r.platos.length === 1 ? "1 plato" : `${r.platos.length} platos`}</b>${r.platos.length ? `, ${((k) => `${k} ${k === 1 ? "confirmado" : "confirmados"}`)(r.platos.filter(L.confirmado).length)}` : ""}</p>
@@ -34,7 +34,7 @@ export function comida(m, extraIA) {
   <details class="caja" data-k="falta-${m}" ${r.falta.length ? html`open` : ""}><summary>Qué falta${r.falta.length ? ` (${r.falta.length})` : ""}</summary>${r.falta.length ? html`<ul class="falta">${r.falta.map((x) => html`<li>${x}</li>`)}</ul>` : html`<p class="bien">Todo tiene responsable y hay raciones para todos.</p>`}${r.sinAlergenos ? html`<p class="ojo">${icono("aviso")} ${r.sinAlergenos === 1 ? "1 plato" : `${r.sinAlergenos} platos`} con alérgenos sin indicar</p>` : ""}</details>
   ${extraIA || ""}
   ${r.secciones.map(({ s, ds }) => html`<section class="sec-menu"><div class="sec-cab"><h2>${L.SECCIONES[s]}</h2>${abierto(m) ? html`<button class="b sec chico" data-a="nuevo" data-m="${m}" data-s="${s}" aria-label="Añadir a ${L.SECCIONES[s]}">${icono("mas")} Añadir</button>` : ""}</div>
-    ${ds.length ? ds.sort((a, b) => votos(b.id) - votos(a.id)).map(ficha) : html`<p class="vacio">${s === "uvas" ? "Doce uvas por cabeza, matasuegras, gorritos…" : "Todavía nada por aquí."}</p>`}</section>`)}</article>`;
+    ${ds.length ? ds.sort((a, b) => votos(b.id) - votos(a.id)).map(ficha) : html`<p class="vacio">${s === "uvas" ? "Doce uvas por cabeza, matasuegras, gorritos…" : "Todavía nada por aquí."}</p>`}</section>`)}<p class="fila centro fin"><button class="b sec" data-a="carta" data-m="${m}">Ver la carta final</button></p></article>`;
 }
 export function lineasAviso(d) {
   const w = L.avisosPlato(S.P, d), r = [];

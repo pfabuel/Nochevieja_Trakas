@@ -11,7 +11,7 @@ Web para organizar entre amigos los menús del 30 de diciembre al 1 de enero: pl
 ```
 npx firebase-tools emulators:start --project nochevieja-trakas
 node --test tests/logica.test.mjs tests/reglas.test.mjs
-node tests/fase1.mjs
+for f in fase1 fase2 fase3 fase4 fase5 final; do node tests/$f.mjs; done
 ```
 
 En `localhost` la web usa siempre el simulador, nunca la base de datos real.

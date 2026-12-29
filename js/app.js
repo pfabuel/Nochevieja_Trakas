@@ -6,18 +6,22 @@ import * as Men from "./menus.js";
 import { cabecera, late, confeti } from "./reloj.js";
 import * as Com from "./compra.js";
 import * as IA from "./ia.js";
+import * as Hor from "./horario.js";
+import * as Car from "./cartas.js";
+import * as Jue from "./juegos.js";
 import * as Gas from "./gastos.js";
 const { S } = D;
 export const V = { vista: "menus", comida: null };
 const PESTANAS = [["menus", "Menús"], ["compra", "Compra"], ["gastos", "Gastos"], ["horario", "Horario"], ["juegos", "Juegos"]];
 const hero = () => { const p = L.proxima(S.P, D.ahora()); return cabecera("", p ? html`Próxima: <b>${L.COMIDAS[p].n}</b>, ${L.COMIDAS[p].dia} a las ${S.P.meals[p].time}` : "Hasta la próxima Nochevieja"); };
-const vistas = { menus: () => { const m = V.comida; return html`${hero()}${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m, IA.bloque(m))}`; }, ajustes: () => Acc.ajustes(IA.ajustes()), compra: Com.vista, gastos: Gas.vista, horario: () => pronto("Horario"), juegos: () => pronto("Juegos") };
-function pronto(t) { return html`<h1 class="vista-t">${t}</h1><p>En preparación.</p>`; }
+const vistas = { menus: () => { const m = V.comida; return html`${hero()}${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m, IA.bloque(m))}`; }, ajustes: () => Acc.ajustes(IA.ajustes()), compra: Com.vista, gastos: Gas.vista, horario: () => Hor.vista(V.comida === "todas" ? L.proxima(S.P, D.ahora()) || L.activas(S.P)[0] : V.comida), carta: () => Car.vista(V.carta), juegos: Jue.vista, ganadores: Jue.ganadores };
+const PADRE = { carta: "menus", ganadores: "juegos" };
 Men.extrasMas.push(Com.extraPlato);
 const cambios = { ...Acc.cambios, ...Com.cambios, ...Gas.cambios, ...IA.cambios };
 const acciones = {
-  ...Acc.acciones, ...Men.acciones, ...Com.acciones, ...Gas.acciones, ...IA.acciones, cierra,
-  ir: ({ v }) => { V.vista = v; pinta(); scrollTo(0, 0); },
+  ...Acc.acciones, ...Men.acciones, ...Com.acciones, ...Gas.acciones, ...Hor.acciones, ...Car.acciones, ...Jue.acciones, ...IA.acciones, cierra,
+  ir: ({ v }) => { V.vista = v; pinta(); scrollTo(0, 0); if (v === "ganadores") Jue.alEntrar(); },
+  carta: ({ m }) => { V.vista = "carta"; V.carta = m; pinta(); scrollTo(0, 0); },
   "ir-comida": ({ m }) => { V.vista = V.vista === "ajustes" ? "menus" : V.vista; V.comida = m; pinta(); scrollTo(0, 0); },
 };
 
@@ -34,7 +38,7 @@ function pantalla() {
   return html`<header class="barra"><button class="marca plano" data-a="ir" data-v="menus">${S.P.meta.title}</button><div class="fila junto"><button class="redondo" data-a="perfil" aria-label="Tu perfil">${icono("yo")}</button><button class="redondo" data-a="ir" data-v="ajustes" aria-label="Ajustes" ${V.vista === "ajustes" ? html`aria-current="page"` : ""}>${icono("ajustes")}</button></div></header>
   ${S.conectado ? "" : html`<p class="sinred" role="status">Sin conexión. Lo que cambies se enviará al volver.</p>`}
   <main id="vista" class="v-${V.vista}">${vistas[V.vista]()}</main>
-  <nav class="abajo" aria-label="Secciones">${PESTANAS.map(([v, t]) => html`<button data-a="ir" data-v="${v}" ${V.vista === v ? html`aria-current="page"` : ""}>${icono(v)}<span>${t}</span></button>`)}</nav>`;
+  <nav class="abajo" aria-label="Secciones">${PESTANAS.map(([v, t]) => html`<button data-a="ir" data-v="${v}" ${(PADRE[V.vista] || V.vista) === v ? html`aria-current="page"` : ""}>${icono(v)}<span>${t}</span></button>`)}</nav>`;
 }
 const plegado = {};
 let ultimo = "";
@@ -55,7 +59,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => { const i = e.target.closest("[data-c]"); if (i) { cambios[i.dataset.c]?.(i); ultimo = ""; pinta(); } });
 document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-f]"); if (f) { e.preventDefault(); Acc.formularios[f.dataset.f]?.(f); } });
-preparaHoja(); IA.alPintar(() => pinta());
+preparaHoja(); IA.alPintar(() => pinta()); Car.alPintar(() => pinta());
 
 function ruta() {
   const c = location.hash.match(/^#f=([A-Za-z0-9]{24,40})$/)?.[1] || null;
@@ -74,4 +78,7 @@ function celebra() {
 }
 D.alCambiar(() => { celebra(); if (S.soyMiembro && S.code) { try { localStorage.setItem("fiesta", S.code); } catch {} } pinta(); });
 addEventListener("hashchange", ruta); ruta();
-setInterval(pinta, 30000);
+// Al cambiar de día vuelven a contar las 10 peticiones de IA.
+let dia = D.diaMadrid();
+setInterval(() => { if (dia !== D.diaMadrid() && S.P) { dia = D.diaMadrid(); D.refrescaUso(); } pinta(); }, 30000);
+addEventListener("campanadas", () => { ultimo = ""; pinta(); });

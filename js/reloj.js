@@ -21,7 +21,7 @@ const dos = (n) => String(n).padStart(2, "0");
 let antes = null;
 export function late() {
   const t = ahora(), f = CAMPANADAS - t;
-  if (antes !== null && antes > 0 && f <= 0) confeti(260); antes = f;
+  if (antes !== null && antes > 0 && f <= 0) { confeti(260); setTimeout(() => dispatchEvent(new Event("campanadas")), 2000); } antes = f;
   if (!$("#r-cuenta")) return;
   const e = estado(t), s = Math.max(0, Math.ceil(f / 1000)), madrid = new Date(t + 3600e3), h = madrid.getUTCHours(), m = madrid.getUTCMinutes();
   $("#r-h").style.transform = `rotate(${(h % 12) * 30 + m / 2}deg)`; $("#r-m").style.transform = `rotate(${m * 6}deg)`;

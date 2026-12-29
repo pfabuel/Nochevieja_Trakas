@@ -58,7 +58,8 @@ function entra() {
   escucha("miProp", `resolutions/${c}/${u}`, (v) => (S.miProposito = v));
 }
 // Hasta medianoche el servidor rechaza esta lectura; se pide solo cuando toca.
-export function escuchaPropositos() { if (!escuchas.props && S.P) escucha("props", `resolutions/${S.code}`, (v) => (S.propositos = v || {}), () => {}); }
+let intento = 0;
+export function escuchaPropositos() { if (!escuchas.props && S.P && Date.now() - intento > 5000 && (intento = Date.now())) escucha("props", `resolutions/${S.code}`, (v) => (S.propositos = v || {}), () => {}); }
 export const refrescaUso = () => escucha("uso", `aiUse/${S.code}/${yo()}/${diaMadrid()}`, (v) => (S.usoIA = v || 0));
 
 export const entrar = (email, pass) => { cerrando = true; return signInWithEmailAndPassword(auth, email, pass).finally(() => (cerrando = false)); };
