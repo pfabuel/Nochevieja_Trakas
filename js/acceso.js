@@ -1,12 +1,13 @@
 // Portada, entrada de invitados, perfil y ajustes.
 import * as D from "./datos.js";
 import * as L from "./logica.js";
+import { cabecera } from "./reloj.js";
 import { html, icono, hoja, cierra, campo, opciones, fichas, marcadas, aviso, haz, confirma, $ } from "./ui.js";
 const { S } = D;
 
 export function portada() {
   const mias = L.valores(S.misFiestas).sort((a, b) => b.createdAt - a.createdAt);
-  return html`<main class="portada"><p class="sobre">Del 30 de diciembre al 1 de enero</p><h1 class="titulo">Nochevieja <em>Trakas</em></h1>
+  return html`<main class="portada">${cabecera("Nochevieja Trakas")}
   ${D.puedeCrear() ? html`<section class="papel"><h2>Tus fiestas</h2>
     ${mias.length ? html`<div class="lista">${mias.map((f) => html`<a class="b" href="#f=${f.id}">${f.title}</a>`)}</div>` : html`<p>Aún no has creado ninguna.</p>`}
     <button class="b ${mias.length ? "sec" : ""}" data-a="crear">${icono("mas")} Crear fiesta</button><button class="enlace" data-a="salir">Cerrar sesión</button></section>`
@@ -28,7 +29,7 @@ const lee = (f) => ({ name: f.name.value.trim(), attending: marcadas(f, "attendi
 
 export function apuntarse() {
   if (S.meta.joinOpen === false && S.meta.owner !== D.yo()) return mensaje("Entrada cerrada", "El organizador ha cerrado la entrada. Escríbele para que la abra un momento.");
-  return html`<main class="portada"><p class="sobre">Estás invitado a</p><h1 class="titulo">${S.meta.title}</h1>
+  return html`<main class="portada">${cabecera(S.meta.title)}
   <form class="papel" data-f="apuntarse">${campo("Tu nombre", html`<input name="name" id="ap-nombre" maxlength="30" autocomplete="given-name" required>`, "Para que los demás sepan quién eres.")}
   <fieldset><legend>¿A qué comidas vas?</legend>${casillas()}</fieldset>
   <details data-k="ap-gustos"><summary>Alergias y gustos</summary>${gustosForm()}</details>

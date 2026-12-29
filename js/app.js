@@ -3,12 +3,15 @@ import * as L from "./logica.js";
 import { html, icono, $, $$, preparaHoja, aviso, mensajeError, cierra } from "./ui.js";
 import * as Acc from "./acceso.js";
 import * as Men from "./menus.js";
+import { cabecera, late, confeti } from "./reloj.js";
 import * as Com from "./compra.js";
 import * as Gas from "./gastos.js";
 const { S } = D;
 export const V = { vista: "menus", comida: null };
-const PESTANAS = [["menus", "Menús"], ["compra", "Compra"], ["gastos", "Gastos"]];
-const vistas = { menus: () => { const m = V.comida; return html`${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m)}`; }, ajustes: () => Acc.ajustes(), compra: Com.vista, gastos: Gas.vista };
+const PESTANAS = [["menus", "Menús"], ["compra", "Compra"], ["gastos", "Gastos"], ["horario", "Horario"], ["juegos", "Juegos"]];
+const hero = () => { const p = L.proxima(S.P, D.ahora()); return cabecera("", p ? html`Próxima: <b>${L.COMIDAS[p].n}</b>, ${L.COMIDAS[p].dia} a las ${S.P.meals[p].time}` : "Hasta la próxima Nochevieja"); };
+const vistas = { menus: () => { const m = V.comida; return html`${hero()}${Men.selector(m)}${m === "todas" ? Men.general() : Men.comida(m)}`; }, ajustes: () => Acc.ajustes(), compra: Com.vista, gastos: Gas.vista, horario: () => pronto("Horario"), juegos: () => pronto("Juegos") };
+function pronto(t) { return html`<h1 class="vista-t">${t}</h1><p>En preparación.</p>`; }
 Men.extrasMas.push(Com.extraPlato);
 const cambios = { ...Acc.cambios, ...Com.cambios, ...Gas.cambios };
 const acciones = {
@@ -39,7 +42,7 @@ export function pinta() {
   const foco = document.activeElement?.id, sel = document.activeElement?.selectionStart;
   // Formularios de la página (no de la hoja): se conserva lo que se esté escribiendo.
   const escrito = $$("#app form[data-f]").map((f) => [f.dataset.f, [...f.elements].map((e) => [e.name, e.type === "checkbox" ? e.checked : e.value])]);
-  app.innerHTML = t;
+  app.innerHTML = t; late();
   for (const [n, v] of escrito) { const f = $(`#app form[data-f="${n}"]`); if (f && f.elements.length === v.length) v.forEach(([, x], i) => { const e = f.elements[i]; if (e.type === "checkbox") e.checked = x; else if (e.name) e.value = x; }); }
   for (const d of $$("#app details[data-k]")) if (d.dataset.k in plegado) d.open = plegado[d.dataset.k];
   if (foco) { const e = document.getElementById(foco); if (e && app.contains(e)) { e.focus({ preventScroll: true }); try { if (sel != null) e.setSelectionRange(sel, sel); } catch {} } }
@@ -60,6 +63,14 @@ function ruta() {
   if (location.hash && !c) aviso("El enlace no está completo.", "mal");
   D.abreFiesta(c); pinta();
 }
-D.alCambiar(() => { if (S.soyMiembro && S.code) { try { localStorage.setItem("fiesta", S.code); } catch {} } pinta(); });
+// Confeti cuando un plato pasa a confirmado, para todos los que tengan la web abierta.
+let estados = null;
+function celebra() {
+  if (!S.P) return void (estados = null);
+  const n = Object.fromEntries(L.valores(S.P.dishes).map((d) => [d.id, d.status]));
+  if (estados && Object.keys(n).some((id) => n[id] === "confirmado" && estados[id] && estados[id] === "propuesto")) confeti();
+  estados = n;
+}
+D.alCambiar(() => { celebra(); if (S.soyMiembro && S.code) { try { localStorage.setItem("fiesta", S.code); } catch {} } pinta(); });
 addEventListener("hashchange", ruta); ruta();
 setInterval(pinta, 30000);

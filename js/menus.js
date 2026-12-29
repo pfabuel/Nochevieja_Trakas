@@ -12,14 +12,14 @@ const nombres = (l) => [...new Set(l.map((x) => `${x.quien} (${x.que})`))].join(
 export function selector(actual, conTodas = true) {
   const pr = L.proxima(S.P, D.ahora());
   return html`<nav class="selector" aria-label="Elegir comida">${conTodas ? html`<button data-a="ir-comida" data-m="todas" class="sel todas" ${actual === "todas" ? html`aria-current="true"` : ""}><b>Todas</b><small>Vista general</small></button>` : ""}
-  ${L.activas(S.P).map((m) => { const c = L.COMIDAS[m]; return html`<button data-a="ir-comida" data-m="${m}" class="sel c-${m}" ${actual === m ? html`aria-current="true"` : ""}><b>${c.tipo}</b><small>${m === pr ? "próxima · " : ""}${c.dia}</small></button>`; })}</nav>`;
+  ${L.activas(S.P).map((m) => { const c = L.COMIDAS[m]; return html`<button data-a="ir-comida" data-m="${m}" class="sel c-${m}" ${actual === m ? html`aria-current="true"` : ""}><b>${c.tipo}</b><small>${c.dia}</small>${m === pr ? html`<i>Próxima</i>` : ""}</button>`; })}</nav>`;
 }
 export function general() {
   const P = S.P, pr = L.proxima(P, D.ahora());
   return html`<h1 class="vista-t">Los menús</h1>${L.activas(P).map((m) => { const c = L.comidaDe(P, m), r = L.resumen(P, m);
     return html`<article class="papel tarjeta c-${m} ${m === "m4" ? "gala" : ""}"><header><p class="sobre">${m === pr ? "Próxima comida · " : ""}${c.dia}, ${P.meals[m].time}</p><h2><button class="plano" data-a="ir-comida" data-m="${m}">${c.n}</button></h2><p>${P.meals[m].place || "Lugar por decidir"}${P.meals[m].closed ? " · Menú cerrado" : ""}</p></header>
     <p><b>${r.n === 1 ? "1 asistente" : `${r.n} asistentes`}</b>${r.n ? `: ${r.gente.map((x) => x.name).join(", ")}` : ""}</p>
-    <p><b>${r.platos.length === 1 ? "1 plato" : `${r.platos.length} platos`}</b>${r.platos.length ? `, ${r.platos.filter(L.confirmado).length} confirmados` : ""}</p>
+    <p><b>${r.platos.length === 1 ? "1 plato" : `${r.platos.length} platos`}</b>${r.platos.length ? `, ${((k) => `${k} ${k === 1 ? "confirmado" : "confirmados"}`)(r.platos.filter(L.confirmado).length)}` : ""}</p>
     ${r.falta.length ? html`<ul class="falta">${r.falta.map((x) => html`<li>${x}</li>`)}</ul>` : html`<p class="bien">No falta nada.</p>`}
     <button class="b sec" data-a="ir-comida" data-m="${m}">Ver el menú</button></article>`; })}`;
 }
@@ -42,7 +42,7 @@ export function lineasAviso(d) {
   if (w.posibles.length) r.push(html`<p class="ojo">${icono("aviso")} <span><b>Podría llevar lo que no pueden tomar:</b> ${nombres(w.posibles)}. Preguntad.</span></p>`);
   if (w.dieta.length) r.push(html`<p class="ojo">${icono("aviso")} <span><b>No apto para:</b> ${nombres(w.dieta)}</span></p>`);
   if (w.sinIndicar) r.push(html`<p class="ojo">${icono("aviso")} <span>Alérgenos sin indicar</span></p>`);
-  else r.push(html`<p class="nota">${d.allergenState === "none" ? "Sin alérgenos, según quien lo propone. Ante la duda, preguntad." : `Lleva: ${Object.keys(d.allergens || {}).map((a) => L.ALERGENOS[a]).join(", ")}`}</p>`);
+  else r.push(html`<p class="nota">${d.allergenState === "none" ? "Sin alérgenos, según quien lo propone. Ante la duda, preguntad." : `Lleva: ${Object.keys(d.allergens || {}).map((a) => L.ALERGENOS[a]).join(", ")}${d.ai ? " (según la IA: revisadlo)" : ""}`}</p>`);
   if (w.dietaDesconocida) r.push(html`<p class="nota">Sin indicar si es vegetariano o vegano.</p>`);
   if (w.gustos.length) r.push(html`<p class="nota">No les gusta: ${nombres(w.gustos)}</p>`);
   return r;
@@ -51,7 +51,7 @@ function ficha(d) {
   const P = S.P, u = D.yo(), r = L.responsable(P, d), n = votos(d.id), mio = !!P.votes?.[d.id]?.[u];
   return html`<div class="plato e-${d.status}" id="p-${d.id}"><div class="plato-n"><h3>${d.name}</h3><span class="puntos"></span><span class="rac">${d.servings} rac.</span></div>
   <p class="meta"><span class="sello s-${d.status}">${L.ESTADOS[d.status]}</span>${d.diet && d.diet !== "carne" ? html`<span class="sello">${L.DIETAS[d.diet]}</span>` : ""}${d.leftover ? html`<span class="sello">Sobras de la ${L.COMIDAS[d.leftover].n.toLowerCase()}</span>` : ""}${d.ai ? html`<span class="sello">Idea de IA</span>` : ""}</p>
-  <p class="meta">Lo propone ${L.nombre(P, d.proposer)} · ${r ? html`<b>Lo trae ${L.nombre(P, r)}</b>` : html`<b>Sin responsable</b>`}</p>
+  <p class="meta t">Lo propone ${L.nombre(P, d.proposer)} · ${r ? html`<b>Lo trae ${L.nombre(P, r)}</b>` : html`<b>Sin responsable</b>`}</p>
   ${lineasAviso(d)}
   ${d.ingredients || d.notes ? html`<details data-k="d-${d.id}"><summary>Ingredientes y notas</summary>${d.ingredients ? html`<ul>${d.ingredients.split("\n").filter((x) => x.trim()).map((x) => html`<li>${x}</li>`)}</ul>` : ""}${d.notes ? html`<p class="pre">${d.notes}</p>` : ""}</details>` : ""}
   <div class="fila acc"><button class="b sec chico voto ${mio ? "on" : ""}" data-a="votar" data-id="${d.id}" aria-pressed="${mio ? "true" : "false"}" aria-label="Votar ${d.name}, ${n} votos" ${abierto(d.meal) && !(P.meals[d.meal].closed && !org()) ? "" : html`disabled`}>${icono("voto")} ${n}</button>
